@@ -89,6 +89,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     let sessionStartTime = 0;
     let timerInterval = null;
     let currentSessionLines = []; // Store timestamped lines for history
+    let alignmentEvents = []; // Store {index, time} for playback highlighting
+    let previousCoveredCount = 0;
 
     /**
      * Basic Text Formatter (Capitalization, Spacing)
@@ -107,13 +109,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     /**
-     * Render reference text as spans for highlighting
+     * Render text as token spans into a container
      */
-    function renderReferenceDisplay(text) {
+    function renderTokens(text, container) {
         // Tokenize
-        const tokens = text.trim().split(/(\s+)/); // Split keeping delimiters to preserve spacing
-        
-        elements.refDisplay.innerHTML = '';
+        const tokens = text.trim().split(/(\s+)/); // Split keeping delimiters
+        container.innerHTML = '';
         let wordIndex = 0;
 
         tokens.forEach(token => {
@@ -125,9 +126,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 span.dataset.index = wordIndex++;
                 span.classList.add('token');
             }
-            
-            elements.refDisplay.appendChild(span);
+            container.appendChild(span);
         });
+    }
+
+    /**
+     * Render reference text as spans for highlighting (Practice Mode)
+     */
+    function renderReferenceDisplay(text) {
+        renderTokens(text, elements.refDisplay);
 
         // Update AlignmentEngine with cleaner token list (ignoring whitespace for logic)
         alignment.setReferenceText(text);
@@ -154,6 +161,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         alignment.reset();
         clearInterval(timerInterval);
         currentSessionLines = [];
+        alignmentEvents = [];
+        previousCoveredCount = 0;
     }
     
     // Bind Reset Button
@@ -181,6 +190,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         elements.status.textContent = 'Connecting...';
         elements.transcript.textContent = '';
         currentSessionLines = [];
+        alignmentEvents = [];
+        previousCoveredCount = 0;
         
         // 2. Connect & Start Audio
         try {
