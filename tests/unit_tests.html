@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SpeechCoach Core Unit Tests</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .pass { color: green; }
+        .fail { color: red; font-weight: bold; }
+        .log { margin-bottom: 5px; }
+        h2 { border-bottom: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+    <h1>SpeechCoach Core Unit Tests</h1>
+    <div id="results">Running tests...</div>
+
+    <script type="module">
+        import { Settings } from '../speechcoach/settings.js';
+        import { Storage } from '../speechcoach/storage.js';
+        import { AlignmentEngine } from '../speechcoach/alignment.js';
+        import { AudioController } from '../speechcoach/audio.js';
+
+        const resultsDiv = document.getElementById('results');
+        
+        function log(message, type = 'info') {
+            const div = document.createElement('div');
+            div.textContent = message;
+            div.className = `log ${type}`;
+            resultsDiv.appendChild(div);
+            console.log(message);
+        }
+
+        function assert(condition, message) {
+            if (condition) {
+                log(`✓ PASS: ${message}`, 'pass');
+                return true;
+            } else {
+                log(`✗ FAIL: ${message}`, 'fail');
+                return false;
+            }
+        }
+
+        async function runTests() {
+            resultsDiv.innerHTML = '';
+            
+            // --- Settings Tests ---
+            log("--- Testing Settings Module ---");
+            localStorage.clear(); // Reset environment
+            const settings = new Settings();
+            assert(settings.get('theme') === 'system', 'Default theme is system');
+            
+            settings.set('theme', 'dark');
+            assert(localStorage.getItem('speechcoach_settings').includes('dark'), 'Settings persisted to localStorage');
+            
+            const settings2 = new Settings();
+            assert(settings2.get('theme') === 'dark', 'Settings reloaded from localStorage');
+
+            // --- AlignmentEngine Tests ---
+            log("--- Testing AlignmentEngine Module ---");
+            const engine = new AlignmentEngine();
+            engine.setReferenceText("Hello world");
+            assert(engine.referenceTokens.length === 2, 'Tokenization split correct number of words');
+            assert(engine.referenceTokens[0].clean === 'hello', 'Tokenization cleaned punctuation/case');
+
+            // --- Storage Tests (Async) ---
+            log("--- Testing Storage Module (IndexedDB) ---");
+            const storage = new Storage();
+            
+            // Hack to force a fresh DB for testing without version conflicts
+            storage.DB_NAME = 'speechcoach_test_db_' + Date.now(); 
+            
+            try {
+                await storage.init();
+                assert(storage.db !== null, 'Database initialized');
+
+                // Test Basic Save/Load
+                const session = {
+                    id: 'sess-1',
+                    timestamp: Date.now(),
+                    referenceText: 'Test',
+                    metrics: { coverage: 50 }
+                };
+                await storage.saveSession(session);
+                const loaded = await storage.getSession('sess-1');
+                assert(loaded && loaded.referenceText === 'Test', 'Session saved and loaded');
+
+                // Test Quota (Max 10)
+                log("Testing Quota Enforcement (Inserting 12 sessions)...");
+                for (let i = 1; i <= 12; i++) {
+                    await storage.saveSession({
+                        id: `quota-${i}`,
+                        timestamp: Date.now() + i * 1000, // Ensure strictly increasing time
+                        referenceText: `Quota Test ${i}`
+                    });
+                }
+                
+                const allSessions = await storage.getSessions();
+                assert(allSessions.length === 10, `Quota enforced: Expected 10 sessions, found ${allSessions.length}`);
+                
+                // Check if the oldest were removed (quota-1 and quota-2 should be gone, quota-3 to quota-12 remain)
+                const ids = allSessions.map(s => s.id);
+                assert(!ids.includes('quota-1'), 'Oldest session (1) removed');
+                assert(!ids.includes('quota-2'), 'Oldest session (2) removed');
+                assert(ids.includes('quota-12'), 'Newest session (12) kept');
+
+            } catch (e) {
+                log(`Storage Test Error: ${e.message}`, 'fail');
+            }
+
+            // --- AudioController Tests ---
+            log("--- Testing AudioController Module ---");
+            const audio = new AudioController();
+            assert(typeof audio.connect === 'function', 'AudioController has connect method');
+            assert(audio.availableMicrophones instanceof Array, 'AudioController has mics array');
+            
+            log("DONE.");
+        }
+
+        runTests().catch(e => log(`FATAL ERROR: ${e.message}`, 'fail'));
+    </script>
+</body>
+</html>

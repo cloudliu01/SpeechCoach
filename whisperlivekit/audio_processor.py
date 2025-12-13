@@ -558,6 +558,10 @@ class AudioProcessor:
              
             if self.transcription_queue:
                 await self.transcription_queue.put(SENTINEL)
+            if self.diarization_queue:
+                await self.diarization_queue.put(SENTINEL)
+            if self.translation_queue:
+                await self.translation_queue.put(SENTINEL)
 
             if not self.is_pcm_input and self.ffmpeg_manager:
                 await self.ffmpeg_manager.stop()

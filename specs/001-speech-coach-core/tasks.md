@@ -14,11 +14,11 @@ description: "Task list template for feature implementation"
 
 **Purpose**: Initialize project structure and static file serving.
 
-- [ ] T001 Create frontend project structure in `speechcoach/`
-- [ ] T002 Copy `pcm_worklet.js` and `recorder_worker.js` from `whisperlivekit/web/` to `speechcoach/`
-- [ ] T003 [P] Create `speechcoach/index.html` with basic layout (Header, Tabs, Content Area)
-- [ ] T004 [P] Create `speechcoach/style.css` with CSS variables for theming
-- [ ] T005 [P] Create `speechcoach/app.js` entry point
+- [x] T001 Create frontend project structure in `speechcoach/`
+- [x] T002 Copy `pcm_worklet.js` and `recorder_worker.js` from `whisperlivekit/web/` to `speechcoach/`
+- [x] T003 [P] Create `speechcoach/index.html` with basic layout (Header, Tabs, Content Area)
+- [x] T004 [P] Create `speechcoach/style.css` with CSS variables for theming
+- [x] T005 [P] Create `speechcoach/app.js` entry point
 
 ---
 
@@ -28,11 +28,12 @@ description: "Task list template for feature implementation"
 
 **⚠️ CRITICAL**: Must complete before User Stories.
 
-- [ ] T006 Implement `Settings` class in `speechcoach/settings.js` (wraps localStorage)
-- [ ] T007 Implement `Storage` class in `speechcoach/storage.js` (wraps IndexedDB for Sessions)
-- [ ] T008 Implement `AudioController` class in `speechcoach/audio.js` (ports logic from `whisperlivekit`)
-- [ ] T009 Implement `AlignmentEngine` class skeleton in `speechcoach/alignment.js`
-- [ ] T010 [P] Integrate Settings (Theme toggle) into `speechcoach/app.js` and UI
+- [x] T006 Implement `Settings` class in `speechcoach/settings.js` (wraps localStorage)
+- [x] T007 Implement `Storage` class in `speechcoach/storage.js` (wraps IndexedDB for Sessions)
+- [x] T007a [Edge Case] Implement storage quota management (purge oldest sessions > 10) in `speechcoach/storage.js`
+- [x] T008 Implement `AudioController` class in `speechcoach/audio.js` (ports logic from `whisperlivekit`)
+- [x] T009 Implement `AlignmentEngine` class skeleton in `speechcoach/alignment.js`
+- [x] T010 [P] Integrate Settings (Theme toggle) into `speechcoach/app.js` and UI
 
 **Checkpoint**: Application loads, Theme works, IndexedDB initializes, Audio permissions requested successfully.
 
@@ -46,14 +47,14 @@ description: "Task list template for feature implementation"
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] Update `speechcoach/index.html` with Reference Text Panel, Control Panel, and Live Transcript Panel
-- [ ] T012 [US1] Implement text tokenization logic in `speechcoach/app.js` (Text -> Spans)
-- [ ] T013 [US1] Implement `AlignmentEngine.computeAlignment()` in `speechcoach/alignment.js` (Edit Distance logic)
-- [ ] T014 [US1] Connect `AudioController` WebSocket events to `AlignmentEngine` updates
-- [ ] T015 [US1] Implement visual highlighting logic (update Span classes) in `speechcoach/app.js`
-- [ ] T032 [US1] Implement Live Transcript rendering logic (partial/final results) in `speechcoach/app.js`
-- [ ] T016 [US1] Implement "Stop" workflow: Save Session to IndexedDB via `Storage` class
-- [ ] T017 [US1] Add error handling: connection status updates and auto-reconnect logic in `speechcoach/app.js`
+- [x] T011 [US1] Update `speechcoach/index.html` with Reference Text Panel, Control Panel, and Live Transcript Panel
+- [x] T012 [US1] Implement text tokenization logic in `speechcoach/app.js` (Text -> Spans)
+- [x] T013 [US1] Implement `AlignmentEngine.computeAlignment()` in `speechcoach/alignment.js` (Edit Distance logic)
+- [x] T014 [US1] Connect `AudioController` WebSocket events to `AlignmentEngine` updates
+- [x] T015 [US1] Implement visual highlighting logic (update Span classes) in `speechcoach/app.js`
+- [x] T032 [US1] Implement Live Transcript rendering logic (partial/final results) in `speechcoach/app.js`
+- [x] T016 [US1] Implement "Stop" workflow: Save Session to IndexedDB via `Storage` class
+- [x] T017 [US1] Add error handling: connection status updates and auto-reconnect logic in `speechcoach/app.js`
 
 **Checkpoint**: Full "Practice" loop works (Start -> Speak -> Highlight -> Stop -> Save).
 
@@ -67,11 +68,11 @@ description: "Task list template for feature implementation"
 
 ### Implementation for User Story 2
 
-- [ ] T018 [US2] Update `speechcoach/index.html` with History Tab UI (List + Detail View)
-- [ ] T019 [US2] Implement "Load Session List" in `speechcoach/app.js` fetching from `Storage`
-- [ ] T020 [US2] Implement "Load Session Detail" (render text + highlight state)
-- [ ] T021 [US2] Implement Audio Playback controls in Detail View (using Blob from IndexedDB)
-- [ ] T022 [US2] [P] Implement Session deletion (optional but good for testing)
+- [x] T018 [US2] Update `speechcoach/index.html` with History Tab UI (List + Detail View)
+- [x] T019 [US2] Implement "Load Session List" in `speechcoach/app.js` fetching from `Storage`
+- [x] T020 [US2] Implement "Load Session Detail" (render text + highlight state)
+- [x] T021 [US2] Implement Audio Playback controls in Detail View (using Blob from IndexedDB)
+- [x] T022 [US2] [P] Implement Session deletion (optional but good for testing)
 
 **Checkpoint**: History tab functional, audio plays back.
 
@@ -85,11 +86,12 @@ description: "Task list template for feature implementation"
 
 ### Implementation for User Story 3
 
-- [ ] T023 [US3] Update `speechcoach/index.html` Settings Tab with Mic Select and URL Input
-- [ ] T024 [US3] Implement Microphone enumeration in `AudioController`
-- [ ] T025 [US3] Bind UI inputs to `Settings` class updates
-- [ ] T026 [US3] Ensure `AudioController` respects selected Microphone ID on next "Start"
-- [ ] T027 [US3] Ensure WebSocket connection uses URL from Settings
+- [x] T023 [US3] Update `speechcoach/index.html` Settings Tab with Mic Select, URL Input, and Language Select
+- [x] T024 [US3] Implement Microphone enumeration in `AudioController`
+- [x] T025 [US3] Bind UI inputs to `Settings` class updates
+- [x] T026 [US3] Ensure `AudioController` respects selected Microphone ID on next "Start"
+- [x] T027 [US3] Ensure WebSocket connection uses URL from Settings
+- [x] T027a [US3] Ensure WebSocket connection handshake includes selected Language
 
 **Checkpoint**: All settings persist and affect application behavior.
 
@@ -99,10 +101,10 @@ description: "Task list template for feature implementation"
 
 **Purpose**: Stability, UI refinement, and documentation.
 
-- [ ] T028 [P] Add visual feedback for "Listening" / "Processing" states
-- [ ] T029 Refine `AlignmentEngine` parameters for better latency/accuracy balance
-- [ ] T030 Add simple "How to Use" text or tooltip in UI
-- [ ] T031 Update `README.md` with usage instructions
+- [x] T028 [P] Add visual feedback for "Listening" / "Processing" states
+- [x] T029 Refine `AlignmentEngine` parameters for better latency/accuracy balance
+- [x] T030 Add simple "How to Use" text or tooltip in UI
+- [x] T031 Update `README.md` with usage instructions
 
 ---
 

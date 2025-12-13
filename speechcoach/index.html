@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpeechCoach</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="app-header">
+        <h1>SpeechCoach</h1>
+        <nav class="main-nav">
+            <button id="nav-practice" class="nav-btn active" data-tab="practice">Practice</button>
+            <button id="nav-history" class="nav-btn" data-tab="history">History</button>
+            <button id="nav-settings" class="nav-btn" data-tab="settings">Settings</button>
+        </nav>
+    </header>
+
+    <main id="app-content" class="app-content">
+        <!-- Content injected by app.js -->
+        <section id="practice-view" class="view active">
+            <div class="panel-container">
+                <div class="reference-panel">
+                    <h3>Reference Text <span class="tooltip-icon" title="Paste the text you want to practice reading aloud.">?</span></h3>
+                    <textarea id="reference-input" placeholder="Paste your speech text here..."></textarea>
+                    <div id="reference-display" class="hidden"></div>
+                </div>
+                
+                <div class="control-panel">
+                    <button id="btn-start" class="btn primary">Start Practice</button>
+                    <button id="btn-stop" class="btn danger" disabled>Stop</button>
+                    <button id="btn-reset" class="btn secondary">Reset</button>
+                    <span id="status-indicator" class="status">Ready</span>
+                    <span id="timer-display" class="timer">00:00</span>
+                </div>
+
+                <div class="transcript-panel">
+                    <h3>Live Transcript</h3>
+                    <div id="live-transcript" class="transcript-box"></div>
+                </div>
+            </div>
+        </section>
+        <section id="history-view" class="view hidden">
+            <h2>History</h2>
+            <div id="history-list" class="history-list">
+                <!-- Session items injected here -->
+            </div>
+            
+            <div id="history-detail" class="history-detail hidden">
+                <div class="detail-header">
+                    <button id="btn-back-history" class="btn secondary">← Back</button>
+                    <span id="detail-date" class="status"></span>
+                    <button id="btn-delete-session" class="btn danger small">Delete</button>
+                </div>
+                
+                <div class="audio-player-container">
+                    <audio id="history-audio" controls style="width: 100%"></audio>
+                </div>
+
+                <div class="reference-panel">
+                    <h3>Review Text</h3>
+                    <div id="detail-text-display"></div>
+                </div>
+            </div>
+        </section>
+        <section id="settings-view" class="view hidden">
+            <h2>Settings</h2>
+            <div class="settings-form">
+                <div class="setting-group">
+                    <label>Theme</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="theme" value="light"> Light</label>
+                        <label><input type="radio" name="theme" value="dark"> Dark</label>
+                        <label><input type="radio" name="theme" value="system"> System</label>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <label for="setting-mic">Microphone</label>
+                    <select id="setting-mic">
+                        <option value="default">Default</option>
+                    </select>
+                </div>
+
+                <div class="setting-group">
+                    <label for="setting-url">WebSocket URL</label>
+                    <input type="text" id="setting-url" placeholder="ws://localhost:9090/asr">
+                </div>
+
+                <div class="setting-group">
+                    <label for="setting-lang">Recognition Language</label>
+                    <select id="setting-lang">
+                        <option value="auto">Auto-Detect</option>
+                        <option value="en">English</option>
+                        <option value="es">Spanish</option>
+                        <option value="fr">French</option>
+                        <option value="de">German</option>
+                        <option value="zh">Chinese</option>
+                        <option value="ja">Japanese</option>
+                    </select>
+                </div>
+
+                <div class="setting-actions">
+                    <button id="btn-save-settings" class="btn primary">Save Settings</button>
+                    <span id="settings-status" class="status"></span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>

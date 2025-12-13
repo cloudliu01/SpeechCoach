@@ -1,0 +1,88 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Install Dependencies",
+            "type": "shell",
+            "command": "pip install -e .",
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Start Backend (WhisperLiveKit)",
+            "type": "shell",
+            "command": "python3 -m whisperlivekit.basic_server --port 9090 --model small --backend faster-whisper",
+            "isBackground": true,
+            "problemMatcher": {
+                "pattern": [
+                    {
+                        "regexp": ".",
+                        "file": 1,
+                        "location": 2,
+                        "message": 3
+                    }
+                ],
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "Starting server",
+                    "endsPattern": "Uvicorn running on"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "group": "test"
+            }
+        },
+        {
+            "label": "Serve Frontend",
+            "type": "shell",
+            "command": "python3 -m http.server 8000",
+            "isBackground": true,
+            "problemMatcher": {
+                "pattern": [
+                    {
+                        "regexp": ".",
+                        "file": 1,
+                        "location": 2,
+                        "message": 3
+                    }
+                ],
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "Serving HTTP",
+                    "endsPattern": "Serving HTTP"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "group": "test"
+            }
+        },
+        {
+            "label": "Open Unit Tests",
+            "type": "shell",
+            "command": "open http://localhost:8000/tests/unit_tests.html",
+            "windows": {
+                "command": "start http://localhost:8000/tests/unit_tests.html"
+            },
+            "linux": {
+                "command": "xdg-open http://localhost:8000/tests/unit_tests.html"
+            },
+            "presentation": {
+                "reveal": "never"
+            },
+            "dependsOn": ["Serve Frontend"]
+        },
+        {
+            "label": "Run All Tests",
+            "dependsOn": ["Start Backend (WhisperLiveKit)", "Open Unit Tests"],
+            "dependsOrder": "parallel",
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            }
+        }
+    ]
+}
