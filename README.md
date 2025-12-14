@@ -1,13 +1,32 @@
 # SpeechCoach
 
-A real-time speech practice application that tracks your reading progress against a reference text.
+**A real-time, privacy-first speech practice assistant designed to help you rehearse and master your scripts.**
 
-## Features
+SpeechCoach is a web application that helps public speakers, students, and language learners practice reading aloud. By pasting your speech text, the app listens to your voice and visually highlights your progress in real-time, allowing you to stay focused on your delivery without losing your place.
 
-*   **Real-time Alignment**: Paste your text and see it highlight as you speak.
-*   **Privacy-First**: Audio is processed locally (using WhisperLiveKit backend).
-*   **History**: Review past sessions and listen to your recordings.
-*   **Customizable**: Choose your microphone, theme (Light/Dark), and recognition language.
+Unlike cloud-based tools, SpeechCoach processes your audio locally—giving you the freedom to practice sensitive presentations privately.
+
+## Core Functionality
+
+*   **Reference-First Practice**: Paste any text you need to rehearse. As you speak, the words turn green in real-time, tracking your position instantly.
+*   **Local-First & Private**: Powered by **WhisperLiveKit**, all speech recognition happens on your machine. No audio is ever sent to the cloud.
+*   **Dual Engine Support**: Choose between the powerful local Whisper model (high accuracy) or your browser’s native speech engine (zero-setup, lower resource usage).
+*   **Session History & Playback**: Automatically saves your practice sessions. Replay your recordings with synchronized text highlighting to review your pacing and fluency.
+
+## Key Features
+
+*   **Real-time Visual Alignment**: Immediate visual feedback as you read.
+*   **History Review**: Listen back to your sessions with karaoke-style text highlighting.
+*   **Customizable**: Supports Light/Dark themes, microphone selection, and multiple languages.
+*   **Text Formatting**: Automatically cleans up and formats your pasted text for easier reading.
+*   **Flexible Setup**: Run it fully locally with Python or use the browser-only mode for quick tests.
+
+## Intended Audience
+
+*   **Public Speakers**: Rehearse keynote speeches and presentations.
+*   **Students**: Practice reading assignments or prepare for oral exams.
+*   **Actors**: Memorize lines and work on timing.
+*   **Language Learners**: Improve reading fluency and pronunciation by tracking alignment accuracy.
 
 ## Getting Started
 
@@ -18,7 +37,11 @@ A real-time speech practice application that tracks your reading progress agains
 
 ### Installation
 
-1.  **Clone the repository** (if you haven't already).
+1.  **Clone the repository**:
+    ```bash
+    git clone https://github.com/your-username/speechcoach.git
+    cd speechcoach
+    ```
 2.  **Install Backend Dependencies**:
     ```bash
     pip install -e .
@@ -53,15 +76,12 @@ A real-time speech practice application that tracks your reading progress agains
 
 2.  **History**:
     *   Go to the "History" tab to see your past sessions.
-    *   Click a session to view details and play back the audio.
+    *   Click a session to view details and play back the audio with synchronized text.
 
 3.  **Settings**:
-    *   Configure your Microphone, Theme, or recognition Language in the "Settings" tab.
-
-## Troubleshooting
-
-*   **"WebSocket connection failed"**: Ensure the backend server is running (`python3 -m whisperlivekit.basic_server`).
-*   **"Microphone access denied"**: Check your browser permissions. Note that some browsers block mic access on `0.0.0.0`; use `localhost` instead.
+    *   **Engine**: Switch between "Whisper (Local Backend)" for privacy/accuracy or "Browser Native" for convenience.
+    *   **Microphone**: Select your preferred input device (Whisper mode only).
+    *   **Theme**: Toggle between Light, Dark, or System theme.
 
 ## License
 
@@ -69,8 +89,6 @@ MIT
 
 ---
 
-## WhisperLiveKit Info
+## Acknowledgements
 
-(This project uses WhisperLiveKit as its backend. See original documentation below)
-
-[Original README Content Omitted for Brevity - See previous versions if needed]
+This project uses [WhisperLiveKit](https://github.com/QuentinFuxa/WhisperLiveKit) as its powerful local speech-to-text backend.

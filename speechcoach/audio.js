@@ -54,24 +54,24 @@ export class AudioController {
         this.selectedMicrophoneId = deviceId;
     }
 
-    async connect(websocketUrl, language = 'auto') {
+    async connect(websocketUrl, language = 'auto', engine = 'whisper') {
+        this.engineType = engine;
+        this.websocketUrl = websocketUrl;
+        this.language = language;
+
+        if (this.engineType === 'native') {
+            return this.setupNativeSpeech();
+        } else {
+            return this.setupWhisperWebSocket();
+        }
+    }
+
+    async setupWhisperWebSocket() {
         return new Promise((resolve, reject) => {
             try {
-                // T027a: Include language in query params if supported, or just send after connect.
-                // WhisperLiveKit mostly expects config via JSON message or initial handshake?
-                // Looking at live_transcription.js, it just connects to /asr. 
-                // Config is usually sent by server or negotiated?
-                // live_transcription.js receives 'config' message from server.
-                // It doesn't seem to send config on connect in the vanilla client.
-                // However, T027a says "handshake includes selected Language".
-                // I will add it as query param ?lang=xx if standard, or just rely on server defaults for now
-                // and maybe send a config message if the protocol supports it.
-                // Since the spec says "Ensure WebSocket connection handshake includes selected Language",
-                // I'll append it to the URL query string: `?language=${language}`.
-                
-                const url = new URL(websocketUrl);
-                if (language && language !== 'auto') {
-                    url.searchParams.append('language', language);
+                const url = new URL(this.websocketUrl);
+                if (this.language && this.language !== 'auto') {
+                    url.searchParams.append('language', this.language);
                 }
 
                 this.websocket = new WebSocket(url.toString());
@@ -105,6 +105,93 @@ export class AudioController {
         });
     }
 
+    async setupNativeSpeech() {
+        if (!('webkitSpeechRecognition' in window)) {
+            this.emit('error', 'Web Speech API not supported in this browser.');
+            throw new Error('Web Speech API not supported');
+        }
+
+        this.recognition = new webkitSpeechRecognition();
+        this.recognition.continuous = true;
+        this.recognition.interimResults = true;
+        
+        // Map language code if needed (e.g. 'auto' -> browser default)
+        if (this.language && this.language !== 'auto') {
+            this.recognition.lang = this.language;
+        }
+
+        this.recognition.onstart = () => {
+            this.emit('status', 'recording');
+            this.isRecording = true;
+        };
+
+        this.recognition.onerror = (event) => {
+            console.error("Speech recognition error", event.error);
+            this.emit('error', `Speech error: ${event.error}`);
+        };
+
+        this.recognition.onend = () => {
+            this.isRecording = false;
+            if (!this.waitingForStop) {
+                // If stopped unexpectedly (e.g. silence timeout), maybe restart?
+                // For now, treat as stop.
+                this.emit('status', 'stopped');
+            } else {
+                this.emit('status', 'stopped');
+            }
+        };
+
+        this.recognition.onresult = (event) => {
+            let interim_transcript = '';
+            let final_transcript = '';
+            let lines = [];
+
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                if (event.results[i].isFinal) {
+                    final_transcript += event.results[i][0].transcript;
+                    lines.push({
+                        text: event.results[i][0].transcript,
+                        start: Date.now() / 1000, // Native API doesn't give precise timestamps easily, approx
+                        end: Date.now() / 1000
+                    });
+                } else {
+                    interim_transcript += event.results[i][0].transcript;
+                }
+            }
+
+            // Adapter: Convert to WhisperLiveKit format
+            // WLK: { lines: [{text: "..."}], buffer_transcription: "..." }
+            // Since native API accumulates results in session, we need to handle "lines" carefully.
+            // If we push 'lines' every time, we might duplicate? 
+            // Actually, `event.resultIndex` helps us only process new results.
+            
+            // However, our app.js expects `lines` to be the FULL history of stable lines + buffer.
+            // WLK sends partial updates? No, WLK sends full state or delta?
+            // Checking audio_processor.py: `lines` seems to be valid segments.
+            // App.js appends: `currentSessionLines` is updated if `data.lines` has content.
+            // App.js: `const stableText = (data.lines || []).map(l => l.text).join(' ');`
+            // This implies `data.lines` in WLK event is the FULL stable transcript or just new ones?
+            // Re-reading app.js:
+            // `if (data.lines && data.lines.length > 0) { currentSessionLines = data.lines; }`
+            // It OVERWRITES `currentSessionLines`. So `data.lines` must be the FULL ACCUMULATED stable text.
+            
+            // So for Native API, we need to accumulate final transcripts manually.
+            if (!this.nativeAccumulatedLines) this.nativeAccumulatedLines = [];
+            this.nativeAccumulatedLines.push(...lines);
+
+            const payload = {
+                lines: this.nativeAccumulatedLines,
+                buffer_transcription: interim_transcript
+            };
+            
+            this.emit('transcription', payload);
+        };
+        
+        this.nativeAccumulatedLines = [];
+        this.emit('status', 'connected'); // Native is "connected" immediately
+        return Promise.resolve();
+    }
+
     handleMessage(event, configResolve) {
         try {
             const data = JSON.parse(event.data);
@@ -124,8 +211,6 @@ export class AudioController {
             }
 
             // Standard transcription payload
-            // Map WhisperLiveKit format to our internal format if needed, or pass raw
-            // Structure: { lines: [...], buffer_transcription: "...", ... }
             this.emit('transcription', data);
 
         } catch (e) {
@@ -134,12 +219,28 @@ export class AudioController {
     }
 
     async startRecording() {
+        // Reset chunks for recording
+        this.recordedChunks = [];
+
+        if (this.engineType === 'native') {
+            try {
+                // We also need to record audio for playback (History), 
+                // even though Native Speech API doesn't need the stream.
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                this.startStorageRecorder(stream);
+                
+                this.recognition.start();
+            } catch (e) {
+                console.error("Native recording start failed", e);
+                this.emit('error', "Could not start native recognition.");
+            }
+            return;
+        }
+
+        // --- Whisper WebSocket Logic ---
         if (!this.websocket || this.websocket.readyState !== WebSocket.OPEN) {
             throw new Error("WebSocket not connected");
         }
-
-        // Reset chunks for recording
-        this.recordedChunks = [];
 
         // Wait for server config (audio format)
         await this.configReady;
@@ -182,15 +283,6 @@ export class AudioController {
 
                 // Worker -> WebSocket
                 this.recorderWorker.onmessage = (e) => {
-                    // Capture for playback
-                    if (e.data.buffer) {
-                         // PCM data. To play back, we'd need to encode to WAV or similar.
-                         // For MVP simplicity, this is tricky because we receive raw PCM
-                         // but standard HTML audio elements prefer Blob (WebM/WAV).
-                         // We might need a separate MediaRecorder just for client-side storage
-                         // even if we send PCM to server.
-                    }
-
                     if (this.websocket && this.websocket.readyState === WebSocket.OPEN) {
                         this.websocket.send(e.data.buffer);
                     }
@@ -204,16 +296,7 @@ export class AudioController {
                 };
 
                 // Parallel MediaRecorder for Playback/Storage (blob capture)
-                // This ensures we have a playable file for history, independent of PCM streaming.
-                try {
-                    this.storageRecorder = new MediaRecorder(this.mediaStream, { mimeType: 'audio/webm' });
-                    this.storageRecorder.ondataavailable = (e) => {
-                        if (e.data.size > 0) this.recordedChunks.push(e.data);
-                    };
-                    this.storageRecorder.start();
-                } catch (e) {
-                    console.warn("Parallel storage recorder failed", e);
-                }
+                this.startStorageRecorder(this.mediaStream);
 
             } else {
                 // Fallback: MediaRecorder (WebM) - used for both stream and storage
@@ -248,6 +331,18 @@ export class AudioController {
         }
     }
 
+    startStorageRecorder(stream) {
+        try {
+            this.storageRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+            this.storageRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) this.recordedChunks.push(e.data);
+            };
+            this.storageRecorder.start();
+        } catch (e) {
+            console.warn("Storage recorder failed", e);
+        }
+    }
+
     async stopRecording() {
         if (!this.isRecording) return;
 
@@ -258,6 +353,17 @@ export class AudioController {
         // Stop Storage Recorder if active
         if (this.storageRecorder && this.storageRecorder.state !== 'inactive') {
             this.storageRecorder.stop();
+        }
+
+        if (this.engineType === 'native') {
+            if (this.recognition) this.recognition.stop();
+            // Stop media stream for storage recorder
+            if (this.storageRecorder && this.storageRecorder.stream) {
+                this.storageRecorder.stream.getTracks().forEach(t => t.stop());
+            }
+            // Emit stopped immediately since native doesn't need post-processing
+            this.emit('status', 'stopped');
+            return;
         }
 
         // Send empty blob to signal EOS to WhisperLiveKit

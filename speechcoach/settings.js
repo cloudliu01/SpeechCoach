@@ -5,7 +5,8 @@ export class Settings {
             theme: 'system',
             microphoneId: 'default',
             websocketUrl: 'ws://localhost:9090/asr',
-            language: 'en'
+            language: 'en',
+            engine: 'whisper' // 'whisper' or 'native'
         };
         this.state = this.load();
         this.listeners = [];

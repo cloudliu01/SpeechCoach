@@ -198,12 +198,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             const url = settings.get('websocketUrl');
             const micId = settings.get('microphoneId');
             const lang = settings.get('language'); // T027a support
+            const engine = settings.get('engine');
 
             if (micId && micId !== 'default') {
                 audio.setMicrophone(micId);
             }
 
-            await audio.connect(url, lang);
+            await audio.connect(url, lang, engine);
             await audio.startRecording();
             
             elements.status.textContent = 'Listening...';
@@ -432,6 +433,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // --- Phase 5: Settings Mode Logic ---
     const settingsElements = {
+        engineSelect: document.getElementById('setting-engine'),
         micSelect: document.getElementById('setting-mic'),
         urlInput: document.getElementById('setting-url'),
         langSelect: document.getElementById('setting-lang'),
@@ -448,9 +450,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             radio.checked = (radio.value === currentTheme);
         });
 
-        // URL & Lang
+        // URL & Lang & Engine
         settingsElements.urlInput.value = settings.get('websocketUrl');
         settingsElements.langSelect.value = settings.get('language');
+        settingsElements.engineSelect.value = settings.get('engine');
 
         // Mics (Async)
         populateMicrophones();
@@ -481,6 +484,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const url = settingsElements.urlInput.value.trim();
         const mic = settingsElements.micSelect.value;
         const lang = settingsElements.langSelect.value;
+        const engine = settingsElements.engineSelect.value;
 
         // 2. Validate
         if (!url.startsWith('ws')) {
@@ -493,6 +497,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         settings.set('websocketUrl', url);
         settings.set('microphoneId', mic);
         settings.set('language', lang);
+        settings.set('engine', engine);
 
         // 4. Feedback
         settingsElements.status.textContent = "Saved!";
